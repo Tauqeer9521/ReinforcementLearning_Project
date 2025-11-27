@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CartPole DQN RL Project</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #1f2937;
+            --light: #f3f4f6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .card h2 {
+            color: var(--dark);
+            margin-bottom: 15px;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 10px;
+        }
+        
+        .controls {
+            grid-column: 1 / -1;
+            text-align: center;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .state-info {
+            background: var(--light);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .q-values {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .q-value {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            background: var(--light);
+            transition: all 0.3s ease;
+        }
+        
+        .q-value.active {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 8px;
+            background: var(--light);
+            border-radius: 5px;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .visualization {
+            text-align: center;
+        }
+        
+        .visualization img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .alert {
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 2px solid #10b981;
+        }
+        
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 2px solid #f59e0b;
+        }
+        
+        .alert-danger {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 2px solid #ef4444;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 CartPole DQN Reinforcement Learning</h1>
+            <p>Deep Q-Network Agent - Watch AI Learn to Balance!</p>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="initializeAgent()">🚀 Initialize Agent</button>
+            <button class="btn btn-success" onclick="resetEnvironment()">🔄 Reset Environment</button>
+            <button class="btn btn-warning" onclick="stepEnvironment()">⏭️ Step (AI Decision)</button>
+            <button class="btn btn-primary" onclick="stepLeft()">⬅️ Step Left</button>
+            <button class="btn btn-primary" onclick="stepRight()">➡️ Step Right</button>
+        </div>
+        
+        <div id="alert-container"></div>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h2>🤖 Agent Control Panel</h2>
+                <div id="agent-status" class="state-info">
+                    Agent not initialized. Click "Initialize Agent" to start.
+                </div>
+                
+                <div class="q-values">
+                    <div id="q-left" class="q-value">
+                        <div>LEFT Action</div>
+                        <div id="q-value-left">0.00</div>
+                    </div>
+                    <div id="q-right" class="q-value">
+                        <div>RIGHT Action</div>
+                        <div id="q-value-right">0.00</div>
+                    </div>
+                </div>
+                
+                <div class="stat">
+                    <span>Recommended Action:</span>
+                    <span id="recommended-action" class="stat-value">-</span>
+                </div>
+                <div class="stat">
+                    <span>Current Step:</span>
+                    <span id="current-step" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span>Total Reward:</span>
+                    <span id="total-reward" class="stat-value">0</span>
+                </div>
+                <div class="stat">
+                    <span>Last Reward:</span>
+                    <span id="last-reward" class="stat-value">0</span>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📊 Environment State</h2>
+                <div class="stat">
+                    <span>Cart Position:</span>
+                    <span id="cart-pos" class="stat-value">0.00</span>
+                </div>
+                <div class="stat">
+                    <span>Cart Velocity:</span>
+                    <span id="cart-vel" class="stat-value">0.00</span>
+                </div>
+                <div class="stat">
+                    <span>Pole Angle:</span>
+                    <span id="pole-angle" class="stat-value">0.00°</span>
+                </div>
+                <div class="stat">
+                    <span>Pole Velocity:</span>
+                    <span id="pole-vel" class="stat-value">0.00</span>
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <div style="font-size: 3rem;" id="pole-visual">🎪</div>
+                    <div style="margin-top: 10px; font-weight: bold;" id="game-status">Ready to start</div>
+                </div>
+            </div>
+            
+            <div class="card visualization">
+                <h2>📈 Training Progress</h2>
+                <img id="training-plot" src="" alt="Training Progress Plot" style="display: none;">
+                <div id="plot-placeholder" style="padding: 40px; text-align: center; color: #666;">
+                    Plot will appear after initialization
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🎮 How to Use</h2>
+                <div style="line-height: 1.6;">
+                    <p><strong>1.</strong> Click <strong>"Initialize Agent"</strong> to load the DQN model</p>
+                    <p><strong>2.</strong> Use <strong>"Step"</strong> buttons to see the AI in action</p>
+                    <p><strong>3.</strong> Watch the Q-values to understand AI decisions</p>
+                    <p><strong>4.</strong> Monitor the pole angle and cart position</p>
+                    <p><strong>5.</strong> Goal: Keep pole upright for 500 steps!</p>
+                    
+                    <div style="margin-top: 20px; padding: 15px; background: #e0f2fe; border-radius: 8px;">
+                        <strong>💡 Pro Tip:</strong> The AI chooses actions with highest Q-values (expected future rewards)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentState = null;
+        
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alert-container');
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type}">
+                    ${message}
+                </div>
+            `;
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+        
+        function updatePoleVisualization(angle) {
+            const poleVisual = document.getElementById('pole-visual');
+            const absAngle = Math.abs(angle);
+            
+            if (absAngle < 0.1) {
+                poleVisual.textContent = '🎯'; // Perfect balance
+            } else if (angle > 0) {
+                poleVisual.textContent = '↘️'; // Leaning right
+            } else {
+                poleVisual.textContent = '↙️'; // Leaning left
+            }
+        }
+        
+        function updateQValues(qValues, recommendedAction) {
+            document.getElementById('q-value-left').textContent = qValues[0].toFixed(3);
+            document.getElementById('q-value-right').textContent = qValues[1].toFixed(3);
+            
+            document.getElementById('q-left').classList.remove('active');
+            document.getElementById('q-right').classList.remove('active');
+            
+            if (recommendedAction === 0) {
+                document.getElementById('q-left').classList.add('active');
+            } else {
+                document.getElementById('q-right').classList.add('active');
+            }
+            
+            document.getElementById('recommended-action').textContent = 
+                recommendedAction === 0 ? 'LEFT ←' : 'RIGHT →';
+        }
+        
+        function updateDisplay(stateInfo, stepResult = null) {
+            if (stateInfo) {
+                // Update state values
+                document.getElementById('cart-pos').textContent = stateInfo.state[0].toFixed(3);
+                document.getElementById('cart-vel').textContent = stateInfo.state[1].toFixed(3);
+                document.getElementById('pole-angle').textContent = (stateInfo.state[2] * 180 / Math.PI).toFixed(2) + '°';
+                document.getElementById('pole-vel').textContent = stateInfo.state[3].toFixed(3);
+                
+                // Update Q-values
+                updateQValues(stateInfo.q_values, stateInfo.recommended_action);
+                
+                // Update pole visualization
+                updatePoleVisualization(stateInfo.state[2]);
+                
+                // Update agent status
+                document.getElementById('agent-status').textContent = 
+                    `State: [${stateInfo.state.map(v => v.toFixed(3)).join(', ')}]`;
+            }
+            
+            if (stepResult) {
+                document.getElementById('current-step').textContent = stepResult.step;
+                document.getElementById('total-reward').textContent = stepResult.total_reward.toFixed(1);
+                document.getElementById('last-reward').textContent = stepResult.reward.toFixed(1);
+                
+                if (stepResult.done) {
+                    document.getElementById('game-status').textContent = `Game Over! Score: ${stepResult.step}`;
+                    document.getElementById('game-status').style.color = 'var(--danger)';
+                } else {
+                    document.getElementById('game-status').textContent = `Playing... Step: ${stepResult.step}`;
+                    document.getElementById('game-status').style.color = 'var(--success)';
+                }
+            }
+        }
+        
+        async function initializeAgent() {
+            try {
+                showAlert('🔄 Initializing agent...', 'warning');
+                const response = await fetch('/init', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentState = data.state_info;
+                    updateDisplay(data.state_info);
+                    document.getElementById('training-plot').src = data.plot;
+                    document.getElementById('training-plot').style.display = 'block';
+                    document.getElementById('plot-placeholder').style.display = 'none';
+                    showAlert('🤖 Agent initialized successfully!', 'success');
+                }
+            } catch (error) {
+                showAlert('❌ Error initializing agent. Make sure Flask server is running!', 'danger');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function resetEnvironment() {
+            try {
+                const response = await fetch('/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentState = data.state_info;
+                    updateDisplay(data.state_info);
+                    document.getElementById('game-status').textContent = 'Ready to play';
+                    document.getElementById('game-status').style.color = 'var(--dark)';
+                    showAlert('🔄 Environment reset!', 'warning');
+                }
+            } catch (error) {
+                showAlert('❌ Error resetting environment', 'danger');
+                console.error('Error:', error);
+            }
+        }
+        
+        async function stepEnvironment() {
+            await performStep();
+        }
+        
+        async function stepLeft() {
+            await performStep(0);
+        }
+        
+        async function stepRight() {
+            await performStep(1);
+        }
+        
+        async function performStep(action = null) {
+            try {
+                const response = await fetch('/step', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: action })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentState = data.state_info;
+                    updateDisplay(data.state_info, data.step_result);
+                    
+                    if (data.step_result.done) {
+                        showAlert(`🎮 Game Over! Final Score: ${data.step_result.step}`, 'warning');
+                    }
+                }
+            } catch (error) {
+                showAlert('❌ Error performing step. Make sure agent is initialized!', 'danger');
+                console.error('Error:', error);
+            }
+        }
+        
+        // Initialize with some default values
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎯 CartPole DQN UI Loaded!');
+        });
+    </script>
+</body>
+</html>
